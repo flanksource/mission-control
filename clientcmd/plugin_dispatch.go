@@ -12,7 +12,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/flanksource/incident-commander/clientcmd/mccontext"
-	sdk "github.com/flanksource/incident-commander/sdk/client"
+	sdk "github.com/flanksource/mission-control-sdk/go/client"
 )
 
 // LocalPluginDispatch, when set by the full mission-control binary, invokes a

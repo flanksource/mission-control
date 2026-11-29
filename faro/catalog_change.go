@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/flanksource/clicky"
-	"github.com/flanksource/incident-commander/clientapi"
 	"github.com/flanksource/incident-commander/clientcmd/mccontext"
+	"github.com/flanksource/mission-control-sdk/go/clientapi"
 	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 )

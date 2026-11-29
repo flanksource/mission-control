@@ -8,9 +8,9 @@ import (
 
 	"github.com/flanksource/commons/har"
 
-	"github.com/flanksource/incident-commander/clientapi"
-	"github.com/flanksource/incident-commander/pkg/httpobservability"
-	sdk "github.com/flanksource/incident-commander/sdk/client"
+	sdk "github.com/flanksource/mission-control-sdk/go/client"
+	"github.com/flanksource/mission-control-sdk/go/clientapi"
+	"github.com/flanksource/mission-control-sdk/go/httpobservability"
 )
 
 // PopulateOptions controls how the cache is filled from Mission Control.

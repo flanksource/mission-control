@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/flanksource/clicky"
-	"github.com/flanksource/incident-commander/clientapi"
-	sdk "github.com/flanksource/incident-commander/sdk/client"
+	sdk "github.com/flanksource/mission-control-sdk/go/client"
+	"github.com/flanksource/mission-control-sdk/go/clientapi"
 	"github.com/spf13/cobra"
 )
 

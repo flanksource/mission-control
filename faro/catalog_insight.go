@@ -9,9 +9,9 @@ import (
 
 	"github.com/flanksource/clicky"
 	clickyapi "github.com/flanksource/clicky/api"
-	"github.com/flanksource/incident-commander/clientapi"
 	"github.com/flanksource/incident-commander/clientcmd/mccontext"
-	sdk "github.com/flanksource/incident-commander/sdk/client"
+	sdk "github.com/flanksource/mission-control-sdk/go/client"
+	"github.com/flanksource/mission-control-sdk/go/clientapi"
 	"github.com/spf13/cobra"
 )
 

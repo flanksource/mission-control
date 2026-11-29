@@ -6,8 +6,8 @@ import (
 	"github.com/flanksource/duty/models"
 	"github.com/google/uuid"
 
-	"github.com/flanksource/incident-commander/clientapi"
-	lean "github.com/flanksource/incident-commander/sdk/client"
+	lean "github.com/flanksource/mission-control-sdk/go/client"
+	"github.com/flanksource/mission-control-sdk/go/clientapi"
 )
 
 // PlaybookRunListOptions filters playbook execution history.

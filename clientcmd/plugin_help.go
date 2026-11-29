@@ -7,8 +7,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/flanksource/incident-commander/clientapi"
 	"github.com/flanksource/incident-commander/plugin/manifestcache"
+	"github.com/flanksource/mission-control-sdk/go/clientapi"
 )
 
 func registerCachedPluginCommands(pluginRoot, root *cobra.Command) error {

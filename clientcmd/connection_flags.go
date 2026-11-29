@@ -3,7 +3,7 @@ package clientcmd
 import (
 	"fmt"
 
-	"github.com/flanksource/incident-commander/clientapi"
+	"github.com/flanksource/mission-control-sdk/go/clientapi"
 	"github.com/spf13/cobra"
 )
 

@@ -17,11 +17,11 @@ import (
 	"sigs.k8s.io/yaml"
 
 	v1 "github.com/flanksource/incident-commander/api/v1"
-	"github.com/flanksource/incident-commander/clientapi"
 	"github.com/flanksource/incident-commander/clientcmd"
 	"github.com/flanksource/incident-commander/connection"
 	"github.com/flanksource/incident-commander/db"
 	"github.com/flanksource/incident-commander/sdk"
+	"github.com/flanksource/mission-control-sdk/go/clientapi"
 )
 
 // localConnectionOps implements clientcmd.LocalConnectionOps using a direct

@@ -10,7 +10,7 @@ import (
 	clickyapi "github.com/flanksource/clicky/api"
 	"github.com/flanksource/duty/models"
 	"github.com/flanksource/duty/shell"
-	"github.com/flanksource/incident-commander/clientapi"
+	"github.com/flanksource/mission-control-sdk/go/clientapi"
 )
 
 // PlaybookListItem is the response struct for listing playbooks

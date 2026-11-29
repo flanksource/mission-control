@@ -20,8 +20,6 @@ jobs:
         with:
           go-version: 1.26.x
           cache: false
-      - name: Check clientapi dependencies
-        run: make check-clientapi-dependencies
       - name: Check authorization tests stay black-box
         run: make check-authz-dependencies
       - run: make -B manifests

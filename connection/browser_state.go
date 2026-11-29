@@ -7,7 +7,7 @@ import (
 
 	"github.com/flanksource/clicky/api"
 
-	"github.com/flanksource/incident-commander/clientapi"
+	"github.com/flanksource/mission-control-sdk/go/clientapi"
 )
 
 // LocalStorageItem mirrors Playwright's per-origin localStorage entry.

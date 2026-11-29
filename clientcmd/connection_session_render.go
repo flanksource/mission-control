@@ -8,7 +8,7 @@ import (
 
 	clickyapi "github.com/flanksource/clicky/api"
 
-	"github.com/flanksource/incident-commander/clientapi"
+	"github.com/flanksource/mission-control-sdk/go/clientapi"
 )
 
 func jwtScopeCount(token clientapi.JWT) int {
