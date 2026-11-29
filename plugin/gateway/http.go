@@ -33,13 +33,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v4"
 
-	"github.com/flanksource/incident-commander/clientapi"
 	echoSrv "github.com/flanksource/incident-commander/echo"
 	"github.com/flanksource/incident-commander/plugin"
 	"github.com/flanksource/incident-commander/plugin/api"
 	"github.com/flanksource/incident-commander/plugin/machinery"
 	"github.com/flanksource/incident-commander/plugin/manifestadapter"
 	"github.com/flanksource/incident-commander/rbac"
+	"github.com/flanksource/mission-control-sdk/go/clientapi"
 )
 
 func init() {

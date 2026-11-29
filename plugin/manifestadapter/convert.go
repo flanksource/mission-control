@@ -6,8 +6,8 @@ import (
 
 	"google.golang.org/protobuf/types/known/structpb"
 
-	"github.com/flanksource/incident-commander/clientapi"
 	"github.com/flanksource/incident-commander/plugin/api"
+	"github.com/flanksource/mission-control-sdk/go/clientapi"
 )
 
 // ManifestToService projects a plugin manifest onto its client-visible fields.

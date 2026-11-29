@@ -3,7 +3,7 @@ package clientcmd
 import (
 	"strings"
 
-	"github.com/flanksource/incident-commander/clientapi"
+	"github.com/flanksource/mission-control-sdk/go/clientapi"
 	ginkgo "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 )

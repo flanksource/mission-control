@@ -9,7 +9,7 @@ import (
 	"github.com/flanksource/commons/har"
 	"github.com/spf13/cobra"
 
-	"github.com/flanksource/incident-commander/pkg/httpobservability"
+	"github.com/flanksource/mission-control-sdk/go/httpobservability"
 )
 
 // pluginHARPath is the value of the global --har flag. When non-empty,

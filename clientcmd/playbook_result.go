@@ -8,7 +8,7 @@ import (
 
 	"github.com/flanksource/clicky"
 	clickyapi "github.com/flanksource/clicky/api"
-	"github.com/flanksource/incident-commander/clientapi"
+	"github.com/flanksource/mission-control-sdk/go/clientapi"
 )
 
 type playbookSQLResult clientapi.PlaybookSQLResult

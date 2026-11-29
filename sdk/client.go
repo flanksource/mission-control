@@ -1,5 +1,5 @@
 // Package sdk preserves the public Mission Control SDK while Faro uses the
-// lightweight transport in sdk/client directly.
+// lightweight transport in github.com/flanksource/mission-control-sdk/go/client directly.
 package sdk
 
 import (
@@ -14,10 +14,10 @@ import (
 	"github.com/flanksource/duty/models"
 
 	icapi "github.com/flanksource/incident-commander/api"
-	"github.com/flanksource/incident-commander/clientapi"
-	"github.com/flanksource/incident-commander/pkg/httpobservability"
-	lean "github.com/flanksource/incident-commander/sdk/client"
-	internalretry "github.com/flanksource/incident-commander/sdk/internal/retry"
+	lean "github.com/flanksource/mission-control-sdk/go/client"
+	"github.com/flanksource/mission-control-sdk/go/clientapi"
+	"github.com/flanksource/mission-control-sdk/go/httpobservability"
+	"github.com/flanksource/mission-control-sdk/go/retry"
 )
 
 var (
@@ -72,7 +72,7 @@ func NewWithAuthHeader(serverURL, authHeader string, opts ...ClientOption) *Clie
 		}
 	}
 	if out.retry.Retries > 0 {
-		out.Client = out.Client.Use(internalretry.Middleware(out.retry))
+		out.Client = out.Client.Use(retry.Middleware(out.retry))
 	}
 	out.Client = httpobservability.Apply(out.Client)
 	if out.tokenProvider != nil {

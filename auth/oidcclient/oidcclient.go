@@ -14,7 +14,7 @@ import (
 	"time"
 
 	commonshttp "github.com/flanksource/commons/http"
-	"github.com/flanksource/incident-commander/pkg/httpobservability"
+	"github.com/flanksource/mission-control-sdk/go/httpobservability"
 )
 
 type Tokens struct {

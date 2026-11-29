@@ -3,18 +3,18 @@ package sdk
 import (
 	"time"
 
-	internalretry "github.com/flanksource/incident-commander/sdk/internal/retry"
+	"github.com/flanksource/mission-control-sdk/go/retry"
 )
 
 func shouldRetry(method, path string, status int, err error) bool {
-	return internalretry.ShouldRetry(method, path, status, err)
+	return retry.ShouldRetry(method, path, status, err)
 }
 
 func neverSent(err error) bool {
-	return internalretry.NeverSent(err)
+	return retry.NeverSent(err)
 }
 
-type RetryPolicy = internalretry.Policy
+type RetryPolicy = retry.Policy
 
 func WithRetry(retries int, delay time.Duration) ClientOption {
 	return func(c *Client) {

@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"github.com/flanksource/incident-commander/config/schemas"
-	sdk "github.com/flanksource/incident-commander/sdk/client"
+	sdk "github.com/flanksource/mission-control-sdk/go/client"
 	"github.com/spf13/cobra"
 	"sigs.k8s.io/yaml"
 )

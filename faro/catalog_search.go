@@ -5,8 +5,8 @@ import (
 	"strings"
 
 	"github.com/flanksource/clicky"
-	"github.com/flanksource/incident-commander/clientapi"
 	"github.com/flanksource/incident-commander/clientcmd/mccontext"
+	"github.com/flanksource/mission-control-sdk/go/clientapi"
 	"github.com/spf13/cobra"
 )
 

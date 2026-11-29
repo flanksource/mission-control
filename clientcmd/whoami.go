@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/flanksource/incident-commander/clientcmd/mccontext"
-	sdk "github.com/flanksource/incident-commander/sdk/client"
+	sdk "github.com/flanksource/mission-control-sdk/go/client"
 	"github.com/spf13/cobra"
 )
 

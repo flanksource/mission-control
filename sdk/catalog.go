@@ -11,7 +11,7 @@ import (
 	"github.com/flanksource/duty/types"
 	"github.com/google/uuid"
 
-	"github.com/flanksource/incident-commander/clientapi"
+	"github.com/flanksource/mission-control-sdk/go/clientapi"
 )
 
 type CatalogRelationships struct {
