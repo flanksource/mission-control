@@ -199,9 +199,19 @@ type ConnectionKubernetes struct {
 	Certificate types.EnvVar `json:"certificate"`
 }
 
+// +kubebuilder:validation:XValidation:rule="has(self.personalAccessToken) || has(self.app)",message="GitHub authentication requires personalAccessToken or app"
 type ConnectionGitHub struct {
-	URL                 string       `json:"url,omitempty"`
-	PersonalAccessToken types.EnvVar `json:"personalAccessToken"`
+	URL                 string               `json:"url,omitempty"`
+	PersonalAccessToken *types.EnvVar        `json:"personalAccessToken,omitempty"`
+	App                 *ConnectionGitHubApp `json:"app,omitempty"`
+}
+
+type ConnectionGitHubApp struct {
+	// +kubebuilder:validation:Minimum=1
+	ID int64 `json:"id"`
+	// +kubebuilder:validation:Minimum=1
+	InstallationID int64        `json:"installationID"`
+	PrivateKey     types.EnvVar `json:"privateKey"`
 }
 
 type ConnectionGitLab struct {
