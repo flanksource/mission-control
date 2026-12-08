@@ -467,12 +467,32 @@
         },
         "personalAccessToken": {
           "$ref": "#/$defs/EnvVar"
+        },
+        "app": {
+          "$ref": "#/$defs/ConnectionGitHubApp"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "ConnectionGitHubApp": {
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "installationID": {
+          "type": "integer"
+        },
+        "privateKey": {
+          "$ref": "#/$defs/EnvVar"
         }
       },
       "additionalProperties": false,
       "type": "object",
       "required": [
-        "personalAccessToken"
+        "id",
+        "installationID",
+        "privateKey"
       ]
     },
     "ConnectionGitLab": {

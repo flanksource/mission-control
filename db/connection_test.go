@@ -4,16 +4,55 @@ import (
 	"fmt"
 
 	"github.com/flanksource/duty/models"
+	dutytypes "github.com/flanksource/duty/types"
 	"github.com/google/uuid"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	k8stypes "k8s.io/apimachinery/pkg/types"
+	"sigs.k8s.io/yaml"
 
 	v1 "github.com/flanksource/incident-commander/api/v1"
 )
 
 var _ = Describe("PersistConnectionFromCRD", func() {
+	It("persists GitHub App credentials as a secret reference and installation properties", func() {
+		var conn v1.Connection
+		Expect(yaml.UnmarshalStrict([]byte(`
+metadata:
+  name: repository-app
+  namespace: default
+spec:
+  github:
+    url: https://git.example.com
+    app:
+      id: 123
+      installationID: 456
+      privateKey:
+        valueFrom:
+          secretKeyRef:
+            name: repository-app
+            key: private-key
+`), &conn)).To(Succeed())
+		uid := uuid.New()
+		conn.UID = k8stypes.UID(uid.String())
+		conn.Name += "-" + uid.String()
+
+		Expect(PersistConnectionFromCRD(DefaultContext, &conn)).To(Succeed())
+
+		var saved models.Connection
+		Expect(DefaultContext.DB().First(&saved, "id = ?", uid).Error).To(Succeed())
+		Expect(saved.Type).To(Equal(models.ConnectionTypeGithub))
+		Expect(saved.URL).To(Equal("https://git.example.com"))
+		Expect(saved.Password).To(BeEmpty())
+		Expect(saved.Certificate).To(Equal("secret://repository-app/private-key"))
+		Expect(saved.Properties).To(Equal(dutytypes.JSONStringMap{
+			"authType":       "github-app",
+			"appID":          "123",
+			"installationID": "456",
+		}))
+	})
+
 	It("returns error on invalid uid", func() {
 		conn := &v1.Connection{
 			ObjectMeta: metav1.ObjectMeta{

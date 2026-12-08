@@ -159,10 +159,21 @@ func connectionFromCRDSpec(obj *v1.Connection, dbObj *models.Connection) {
 		}
 	}
 
-	if obj.Spec.GitHub != nil {
-		dbObj.URL = obj.Spec.GitHub.URL
+	if github := obj.Spec.GitHub; github != nil {
+		dbObj.URL = github.URL
 		dbObj.Type = models.ConnectionTypeGithub
-		dbObj.Password = obj.Spec.GitHub.PersonalAccessToken.String()
+		dbObj.Password = ""
+		if github.PersonalAccessToken != nil {
+			dbObj.Password = github.PersonalAccessToken.String()
+		}
+		if app := github.App; app != nil {
+			dbObj.Certificate = app.PrivateKey.String()
+			dbObj.Properties = map[string]string{
+				"authType":       "github-app",
+				"appID":          strconv.FormatInt(app.ID, 10),
+				"installationID": strconv.FormatInt(app.InstallationID, 10),
+			}
+		}
 	}
 
 	if obj.Spec.GitLab != nil {
