@@ -7,9 +7,9 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
+	"github.com/flanksource/commons/logger/httpretty"
 	"github.com/flanksource/duty/connection"
 	"github.com/flanksource/duty/context"
-	"github.com/henvic/httpretty"
 )
 
 func GetAWSConfig(ctx *context.Context, conn connection.AWSConnection, extraOpts ...func(*config.LoadOptions) error) (cfg aws.Config, err error) {
