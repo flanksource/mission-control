@@ -201,7 +201,7 @@ tasks:
       - git restore pnpm-lock.yaml
 
   ui:build:
-    desc: Build the embedded UI bundle (tsc --noEmit + vite) into ui/frontend/dist
+    desc: Build the embedded UI bundle (tsrs --noEmit + vite) into ui/frontend/dist
     dir: ui/frontend
     deps: [ui:install]
     cmds:
