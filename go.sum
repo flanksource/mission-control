@@ -422,8 +422,8 @@ github.com/flanksource/artifacts v1.0.24 h1:cv6DV3aOWngXlrJ6XsOMVFNXg4G/I0Eyobux
 github.com/flanksource/artifacts v1.0.24/go.mod h1:AmQ1JxsnL+7/7FrjhCNdcd/PCBsM5xZ1kRJu2UoFw7g=
 github.com/flanksource/clicky v1.21.56 h1:sQ4aqPvgzocrAFw8tEc022W0z6almcjkl4UUfmOJUpg=
 github.com/flanksource/clicky v1.21.56/go.mod h1:av7NkRWI5h8CP8GSG+Y1G3HnAvy3FHfXUsItcH0FJ5o=
-github.com/flanksource/commons v1.56.0 h1:/L1eWb3iLDM3UQEgd6vCTlG9Kbl6ssH6S0YR5f026IY=
-github.com/flanksource/commons v1.56.0/go.mod h1:gupTCRqGpgD8dd2ooE7bMDJxkfcVKvkPVuHg3cWkW+Q=
+github.com/flanksource/commons v1.56.1-0.20261223134848-802ff20f45a4 h1:0lzZRgLrtiiGK60lQy9G2pc6tiOyM9YXnmLSU6hJ8TA=
+github.com/flanksource/commons v1.56.1-0.20261223134848-802ff20f45a4/go.mod h1:gupTCRqGpgD8dd2ooE7bMDJxkfcVKvkPVuHg3cWkW+Q=
 github.com/flanksource/commons-test v0.1.13 h1:DLb3q1a7d+BpfxZDy2bdY8ZA5z1+UTYFEO9DYd15bw4=
 github.com/flanksource/commons-test v0.1.13/go.mod h1:T0zLA9F55jlaOhtvjj1Ot7QZQhtn2baAuflT+27ueG8=
 github.com/flanksource/deps v1.0.41 h1:ftvgd7KOtaqe3s1GY4JMSzso86YuyAeMK7Lh5z/MURA=

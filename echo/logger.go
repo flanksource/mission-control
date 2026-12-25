@@ -7,8 +7,8 @@ import (
 
 	"github.com/flanksource/commons/console"
 	"github.com/flanksource/commons/logger"
+	"github.com/flanksource/commons/logger/httpretty"
 	"github.com/flanksource/duty/context"
-	"github.com/henvic/httpretty"
 	"github.com/labstack/echo/v4"
 	slogecho "github.com/samber/slog-echo"
 )
