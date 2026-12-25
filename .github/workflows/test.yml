@@ -159,4 +159,6 @@ jobs:
       #     cluster_name: kind-test
 
       - name: E2E Test
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: make ginkgo e2e
