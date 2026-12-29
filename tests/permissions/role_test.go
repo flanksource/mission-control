@@ -239,7 +239,9 @@ var _ = Describe("Role and RoleBinding", Ordered, func() {
 		})
 
 		It("rejects a binding that selects built-in roles, which grant nothing", func() {
-			err := db.PersistRoleBindingFromCRD(DefaultContext, newBinding("built-in-roles", "run-playbooks", v1.RoleBindingSubjects{Roles: []string{policy.RoleAgent}}))
+			var subjects v1.RoleBindingSubjects
+			Expect(json.Unmarshal([]byte(`{"roles": ["agent"]}`), &subjects)).To(Succeed())
+			err := db.PersistRoleBindingFromCRD(DefaultContext, newBinding("built-in-roles", "run-playbooks", subjects))
 			Expect(err).To(MatchError(ContainSubstring("subjects.roles is no longer supported")))
 			Expect(rbac.ReloadPolicy()).To(Succeed())
 			Expect(canRunOn(builtinAgent.ID.String(), dummy.EchoConfig, nil)).To(BeFalse())

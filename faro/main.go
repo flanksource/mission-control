@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/flanksource/clicky"
+	"github.com/flanksource/clicky/formatters/excel"
+	"github.com/flanksource/clicky/formatters/pdf"
 	"github.com/flanksource/commons/logger"
 	"github.com/flanksource/incident-commander/api"
 	"github.com/flanksource/incident-commander/clientcmd"
@@ -68,6 +70,9 @@ func refreshCacheCmd() *cobra.Command {
 }
 
 func main() {
+	pdf.Use()
+	excel.Use()
+
 	ctx, cancel := gocontext.WithTimeout(gocontext.Background(), 30*time.Second)
 	defer cancel()
 

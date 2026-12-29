@@ -93,7 +93,7 @@ type CatalogReport struct {
 	Thresholds       *CatalogReportThresholds       `json:"thresholds,omitempty"`
 	Audit            *CatalogReportAudit            `json:"audit,omitempty"`
 
-	// Deprecated: use Entries[0] for single-config reports
+	// ConfigItem is the first config, which the report templates read. Go code should use Entries.
 	ConfigItem models.ConfigItem   `json:"configItem"`
 	Parents    []models.ConfigItem `json:"parents"`
 

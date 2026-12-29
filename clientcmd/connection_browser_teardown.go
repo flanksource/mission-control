@@ -28,7 +28,10 @@ func closeBrowserWithEscalation(browserCtx gocontext.Context, browserCancel, all
 	done := make(chan error, 1)
 	go func() { done <- chromedp.Cancel(browserCtx) }()
 	select {
-	case <-done:
+	case err := <-done:
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Failed to close the browser: %v\n", err)
+		}
 		tcancel()
 		allocCancel()
 		return
