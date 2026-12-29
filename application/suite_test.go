@@ -11,6 +11,7 @@ import (
 	"github.com/onsi/gomega/format"
 	"github.com/samber/oops"
 
+	"github.com/flanksource/clicky/formatters/pdf"
 	"github.com/flanksource/duty/context"
 	"github.com/flanksource/duty/tests/fixtures/dummy"
 	"github.com/flanksource/duty/tests/setup"
@@ -38,6 +39,7 @@ var _ = ginkgo.BeforeSuite(func() {
 		return "", false
 	})
 
+	pdf.Use()
 	DefaultContext = setup.BeforeSuiteFn()
 	DefaultContext.Logger.SetLogLevel(DefaultContext.Properties().String("log.level", "info"))
 	DefaultContext.Infof("%s", DefaultContext.String())

@@ -45,7 +45,7 @@ func findUnexportedFields(t reflect.Type, prefix string, visited map[reflect.Typ
 		visited = make(map[reflect.Type]bool)
 	}
 
-	for t.Kind() == reflect.Ptr || t.Kind() == reflect.Slice || t.Kind() == reflect.Map {
+	for t.Kind() == reflect.Pointer || t.Kind() == reflect.Slice || t.Kind() == reflect.Map {
 		t = t.Elem()
 	}
 

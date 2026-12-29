@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/flanksource/clicky"
+	"github.com/flanksource/clicky/formatters/excel"
+	"github.com/flanksource/clicky/formatters/pdf"
 	"github.com/flanksource/incident-commander/api"
 	"github.com/flanksource/incident-commander/clientcmd"
 	"github.com/flanksource/incident-commander/cmd"
@@ -21,6 +23,9 @@ var (
 )
 
 func main() {
+	pdf.Use()
+	excel.Use()
+
 	api.BuildVersion = version
 	api.BuildCommit = commit
 	api.BuildDate = date

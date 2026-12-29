@@ -30,7 +30,7 @@ jobs:
       - name: Install Go
         uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6
         with:
-          go-version: v1.26.x
+          go-version: v1.27.x
           cache: false
       - name: Build UI
         run: make ui
@@ -51,7 +51,7 @@ jobs:
       - name: Install Go
         uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6
         with:
-          go-version: v1.26.x
+          go-version: v1.27.x
           cache: false
       - name: Restore Go module cache
         id: cache
@@ -92,7 +92,7 @@ jobs:
         id: go
         uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6
         with:
-          go-version: v1.26.x
+          go-version: v1.27.x
           cache: false
       - name: Restore Go module cache
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v4
