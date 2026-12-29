@@ -18,7 +18,7 @@ jobs:
       - name: Install Go
         uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6
         with:
-          go-version: 1.26.x
+          go-version: 1.27.x
           cache: false
       - name: Check authorization tests stay black-box
         run: make check-authz-dependencies
@@ -32,5 +32,5 @@ jobs:
       - name: golangci-lint
         uses: golangci/golangci-lint-action@1e7e51e771db61008b38414a730f564565cf7c20 # v9.2.0
         with:
-          version: v2.11.4
+          version: v2.15.0
           args: --verbose --max-same-issues=0 --max-issues-per-linter=0
