@@ -5,9 +5,6 @@ import (
 	"fmt"
 	"html"
 	"io"
-	"net"
-	"net/http"
-	"net/url"
 	"os/exec"
 	"runtime"
 	"strings"
@@ -29,6 +26,7 @@ var (
 	loginServer          string
 	loginToken           string
 	loginCredentialStore string
+	loginName            string
 )
 
 func init() {
@@ -36,7 +34,11 @@ func init() {
 	AuthLoginCmd.Flags().StringVar(&loginToken, "token", "", "Store this access token instead of starting the OIDC browser flow")
 	AuthLoginCmd.Flags().StringVar(&loginCredentialStore, "credential-store", "",
 		"Where to keep credentials: keychain (OS keychain) or file. Detected once at login and recorded in the config")
+	AuthLoginCmd.Flags().StringVar(&loginName, "name", "",
+		"Saved context to give the login to, without making it the current one. By default the context is named after the server's host and becomes current")
 	_ = AuthLoginCmd.MarkFlagRequired("server")
+	AuthLoginCmd.MarkFlagsMutuallyExclusive("name", "token")
+	AuthLoginCmd.MarkFlagsMutuallyExclusive("name", "credential-store")
 }
 
 func runAuthLogin(cmd *cobra.Command, _ []string) error {
@@ -58,6 +60,13 @@ func runAuthLogin(cmd *cobra.Command, _ []string) error {
 	tokens, endpoints, err := performOIDCLoginForAPIBase(cmd, apiServer, cmd.OutOrStdout())
 	if err != nil {
 		return err
+	}
+	if loginName != "" {
+		if err := SaveContextLogin(loginName, apiServer, tokens, endpoints); err != nil {
+			return err
+		}
+		fmt.Fprintf(cmd.OutOrStdout(), "\nLogin successful!\n\nContext %q has a new login for %s\n", loginName, apiServer)
+		return nil
 	}
 	contextName, store, err := saveLoginContext(apiServer, tokens, endpoints)
 	if err != nil {
@@ -120,6 +129,27 @@ func saveAuthContext(serverURL string, apply func(*mccontext.MCContext)) (string
 	return name, cfg.CredentialStore, mccontext.SaveConfig(cfg)
 }
 
+// SaveContextLogin gives the saved context called name a new login to server,
+// and does not make the context current.
+func SaveContextLogin(name, server string, tokens *oidcclient.Tokens, endpoints *oidcclient.Discovery) error {
+	cfg, err := mccontext.LoadConfig()
+	if err != nil {
+		return err
+	}
+	existing := cfg.GetContext(name)
+	if existing == nil {
+		return fmt.Errorf("context %q is no longer saved", name)
+	}
+	if existing.Server != server {
+		return fmt.Errorf("context %q is for %s, and the login is to %s", name, existing.Server, server)
+	}
+	updated := *existing
+	updated.SetOIDCTokens(tokens)
+	updated.Endpoints = endpoints
+	cfg.SetContext(updated)
+	return mccontext.SaveConfig(cfg)
+}
+
 var oidcLogin = PerformOIDCLogin
 
 // PerformOIDCLogin runs the authorization-code flow with PKCE and returns the
@@ -129,97 +159,15 @@ func PerformOIDCLogin(cmd *cobra.Command, serverURL string, status io.Writer) (*
 	if status == nil {
 		status = io.Discard
 	}
-	endpoints, err := oidcclient.Discover(serverURL + "/.well-known/openid-configuration")
+	login, err := startOIDCLogin(serverURL)
 	if err != nil {
-		return nil, nil, fmt.Errorf("OIDC discovery failed: %w", err)
+		return nil, nil, err
 	}
-
-	verifier, challenge, err := oidcclient.GeneratePKCE()
-	if err != nil {
-		return nil, nil, fmt.Errorf("PKCE generation failed: %w", err)
-	}
-	state := oidcclient.RandomBase64(16)
-	nonce := oidcclient.RandomBase64(16)
-
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		return nil, nil, fmt.Errorf("failed to start local server: %w", err)
-	}
-	redirectURI := fmt.Sprintf("http://127.0.0.1:%d/callback", listener.Addr().(*net.TCPAddr).Port)
-
-	// Render the success page with absolute URLs to the MC server's static assets
-	successHTML := renderCallbackSuccessHTML(serverURL)
-
-	codeCh := make(chan string, 1)
-	errCh := make(chan error, 1)
-	server := &http.Server{}
-	server.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/callback" {
-			http.NotFound(w, r)
-			return
-		}
-		q := r.URL.Query()
-		if s := q.Get("state"); s != state {
-			http.Error(w, "invalid state", http.StatusBadRequest)
-			errCh <- fmt.Errorf("state mismatch")
-			return
-		}
-		if e := q.Get("error"); e != "" {
-			desc := q.Get("error_description")
-			http.Error(w, fmt.Sprintf("%s: %s", e, desc), http.StatusBadRequest)
-			errCh <- fmt.Errorf("auth error: %s: %s", e, desc)
-			return
-		}
-		code := q.Get("code")
-		if code == "" {
-			http.Error(w, "missing code", http.StatusBadRequest)
-			errCh <- fmt.Errorf("missing authorization code")
-			return
-		}
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprint(w, successHTML)
-		codeCh <- code
-	})
-
-	go func() {
-		if err := server.Serve(listener); err != nil && err != http.ErrServerClosed {
-			errCh <- err
-		}
-	}()
-	defer func() { _ = server.Shutdown(context.Background()) }()
-
-	authURL := fmt.Sprintf("%s?client_id=mc-cli&response_type=code&scope=%s&redirect_uri=%s&state=%s&nonce=%s&code_challenge=%s&code_challenge_method=S256",
-		endpoints.AuthorizationEndpoint,
-		url.QueryEscape("openid profile email offline_access"),
-		url.QueryEscape(redirectURI),
-		url.QueryEscape(state),
-		url.QueryEscape(nonce),
-		url.QueryEscape(challenge),
-	)
-
-	fmt.Fprintf(status, "Opening browser for login...\n%s\n\n", authURL)
-	if err := openBrowser(authURL); err != nil {
+	fmt.Fprintf(status, "Opening browser for login...\n%s\n\n", login.URL)
+	if err := openBrowser(login.URL); err != nil {
 		fmt.Fprintf(status, "Failed to open browser: %v\nOpen the URL manually.\n\n", err)
 	}
-
-	var code string
-	select {
-	case code = <-codeCh:
-	case err = <-errCh:
-		return nil, nil, err
-	case <-time.After(5 * time.Minute):
-		return nil, nil, fmt.Errorf("login timed out")
-	}
-
-	tokens, err := oidcclient.ExchangeCode(endpoints.TokenEndpoint, code, redirectURI, verifier)
-	if err != nil {
-		return nil, nil, fmt.Errorf("token exchange failed: %w", err)
-	}
-
-	if err := oidcclient.ValidateNonce(tokens.IDToken, nonce); err != nil {
-		return nil, nil, fmt.Errorf("nonce validation failed: %w", err)
-	}
-	return tokens, endpoints, nil
+	return login.Wait(context.Background())
 }
 
 func renderCallbackSuccessHTML(serverURL string) string {

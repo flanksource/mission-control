@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -67,7 +68,7 @@ var _ = ginkgo.Describe("faro catalog insights", func() {
 		defer server.Close()
 		storeRemoteContext(server.URL)
 
-		result, err := remoteSearchInsights("severity=high type=security", "all", 25)
+		result, err := remoteSearchInsights(context.Background(), "severity=high type=security", "all", 25)
 
 		Expect(err).ToNot(HaveOccurred())
 		Expect(result.Items).To(HaveLen(1))
@@ -186,7 +187,7 @@ var _ = ginkgo.Describe("faro catalog insights", func() {
 		defer server.Close()
 		storeRemoteContext(server.URL)
 
-		result, err := remoteSearchInsights("severity=high", "all", insightSearchUnlimited)
+		result, err := remoteSearchInsights(context.Background(), "severity=high", "all", insightSearchUnlimited)
 		Expect(err).ToNot(HaveOccurred())
 		Expect(result.Limited).To(BeFalse())
 	})
@@ -238,7 +239,7 @@ var _ = ginkgo.Describe("faro catalog insights", func() {
 		defer server.Close()
 		storeRemoteContext(server.URL)
 
-		result, err := remoteSearchInsights("status=resolved", "all", insightSearchUnlimited)
+		result, err := remoteSearchInsights(context.Background(), "status=resolved", "all", insightSearchUnlimited)
 
 		Expect(err).ToNot(HaveOccurred())
 		Expect(result.Items).To(HaveLen(2*clientapi.MaxSearchResourcesLimit + 5))
@@ -263,7 +264,7 @@ var _ = ginkgo.Describe("faro catalog insights", func() {
 		defer server.Close()
 		storeRemoteContext(server.URL)
 
-		result, err := remoteSearchInsights("status=resolved", "all", insightSearchUnlimited)
+		result, err := remoteSearchInsights(context.Background(), "status=resolved", "all", insightSearchUnlimited)
 
 		Expect(err).ToNot(HaveOccurred())
 		Expect(result.Items).To(HaveLen(clientapi.MaxSearchResourcesLimit + 1))
@@ -276,7 +277,7 @@ var _ = ginkgo.Describe("faro catalog insights", func() {
 		defer server.Close()
 		storeRemoteContext(server.URL)
 
-		result, err := remoteSearchInsights("status=open", "all", 2)
+		result, err := remoteSearchInsights(context.Background(), "status=open", "all", 2)
 
 		Expect(err).ToNot(HaveOccurred())
 		Expect(result.Items).To(HaveLen(2))
@@ -289,7 +290,7 @@ var _ = ginkgo.Describe("faro catalog insights", func() {
 			"status=open offset=10": "offset",
 			"status=open sort=id":   "sort",
 		} {
-			_, err := remoteSearchInsights(search, "all", insightSearchUnlimited)
+			_, err := remoteSearchInsights(context.Background(), search, "all", insightSearchUnlimited)
 			Expect(err).To(MatchError(ContainSubstring("sets " + key)))
 		}
 	})
@@ -302,7 +303,7 @@ var _ = ginkgo.Describe("faro catalog insights", func() {
 		defer server.Close()
 		storeRemoteContext(server.URL)
 
-		_, err := remoteSearchInsights("name=resort=weekly", "all", insightSearchUnlimited)
+		_, err := remoteSearchInsights(context.Background(), "name=resort=weekly", "all", insightSearchUnlimited)
 
 		Expect(err).ToNot(HaveOccurred())
 		Expect(seen).To(Equal([]string{"name=resort=weekly sort=id offset=0"}))
@@ -317,7 +318,7 @@ var _ = ginkgo.Describe("faro catalog insights", func() {
 		defer server.Close()
 		storeRemoteContext(server.URL)
 
-		result, err := remoteSearchInsights("status=open", "all", 2)
+		result, err := remoteSearchInsights(context.Background(), "status=open", "all", 2)
 
 		Expect(err).ToNot(HaveOccurred())
 		Expect(result.Items).To(HaveLen(2))
@@ -331,7 +332,7 @@ var _ = ginkgo.Describe("faro catalog insights", func() {
 		defer server.Close()
 		storeRemoteContext(server.URL)
 
-		result, err := remoteSearchInsights("status=open", "all", 2)
+		result, err := remoteSearchInsights(context.Background(), "status=open", "all", 2)
 
 		Expect(err).ToNot(HaveOccurred())
 		Expect(result.Items).To(HaveLen(2))
@@ -352,7 +353,7 @@ var _ = ginkgo.Describe("faro catalog insights", func() {
 		defer server.Close()
 		storeRemoteContext(server.URL)
 
-		_, err := remoteSearchInsights("status=open", "all", insightSearchUnlimited)
+		_, err := remoteSearchInsights(context.Background(), "status=open", "all", insightSearchUnlimited)
 
 		Expect(err).To(MatchError(ContainSubstring("ignoring offset")))
 		Expect(seen).To(HaveLen(2))

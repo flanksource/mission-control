@@ -202,6 +202,8 @@ faro-build: $(LOCALBIN) $(TAILWIND_JS) ## Build faro for this machine into .bin/
 .PHONY: faro\:install
 faro\:install: faro-build ## Build faro and install it to /usr/local/bin (override with FARO_INSTALL_DIR)
 	install -m 0755 $(LOCALBIN)/faro $(FARO_INSTALL_DIR)/faro
+	ln -sf faro $(FARO_INSTALL_DIR)/datasource-faro
+	ln -sf faro $(FARO_INSTALL_DIR)/connection-faro
 
 .PHONY: binaries
 binaries: linux darwin windows faro compress

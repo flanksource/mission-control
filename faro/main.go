@@ -73,6 +73,14 @@ func main() {
 	pdf.Use()
 	excel.Use()
 
+	if served, err := servePlugin(gocontext.Background(), os.Args[0]); served {
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
+
 	ctx, cancel := gocontext.WithTimeout(gocontext.Background(), 30*time.Second)
 	defer cancel()
 

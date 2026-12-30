@@ -396,41 +396,26 @@ func (p Projection) validate() error {
 	queryCount := 0
 	if p.Spec.Source.Query.Configs != nil {
 		queryCount++
-		if p.Spec.Source.Query.Configs.Limit <= 0 {
-			return fmt.Errorf("spec.source.query.configs.limit must be greater than zero")
+		if err := p.Spec.Source.Query.Configs.validate(); err != nil {
+			return fmt.Errorf("spec.source.query.configs.%w", err)
 		}
 	}
 	if p.Spec.Source.Query.IdentityAccess != nil {
 		queryCount++
-		identityAccess := p.Spec.Source.Query.IdentityAccess
-		if identityAccess.Limit <= 0 {
-			return fmt.Errorf("spec.source.query.identityAccess.limit must be greater than zero")
-		}
-		if len(identityAccess.PrincipalTypes) == 0 {
-			return fmt.Errorf("spec.source.query.identityAccess.principalTypes must contain at least one principal type")
-		}
-		if err := validatePrincipalTypes(identityAccess.PrincipalTypes); err != nil {
+		if err := p.Spec.Source.Query.IdentityAccess.validate(); err != nil {
 			return fmt.Errorf("spec.source.query.identityAccess.%w", err)
-		}
-		if containsPrincipalType(identityAccess.PrincipalTypes, "users") && len(identityAccess.UserTypes) == 0 {
-			return fmt.Errorf("spec.source.query.identityAccess.userTypes must contain at least one rule")
-		}
-		for index, rule := range identityAccess.UserTypes {
-			if err := rule.validate(index); err != nil {
-				return fmt.Errorf("spec.source.query.identityAccess.%w", err)
-			}
 		}
 	}
 	if p.Spec.Source.Query.Changes != nil {
 		queryCount++
 		if err := p.Spec.Source.Query.Changes.validate(); err != nil {
-			return err
+			return fmt.Errorf("spec.source.query.changes.%w", err)
 		}
 	}
 	if p.Spec.Source.Query.Insights != nil {
 		queryCount++
-		if p.Spec.Source.Query.Insights.Limit < 0 {
-			return fmt.Errorf("spec.source.query.insights.limit must not be negative; omit it to project every matching insight")
+		if err := p.Spec.Source.Query.Insights.validate(); err != nil {
+			return fmt.Errorf("spec.source.query.insights.%w", err)
 		}
 	}
 	if p.Spec.Source.Query.HTTP != nil {
@@ -493,21 +478,56 @@ func (p Projection) validate() error {
 	return nil
 }
 
+func (q ProjectionConfigsQuery) validate() error {
+	if q.Limit <= 0 {
+		return fmt.Errorf("limit must be greater than zero")
+	}
+	return nil
+}
+
+func (q ProjectionInsightsQuery) validate() error {
+	if q.Limit < 0 {
+		return fmt.Errorf("limit must not be negative; omit it to read every matching insight")
+	}
+	return nil
+}
+
+func (q ProjectionIdentityAccessQuery) validate() error {
+	if q.Limit <= 0 {
+		return fmt.Errorf("limit must be greater than zero")
+	}
+	if len(q.PrincipalTypes) == 0 {
+		return fmt.Errorf("principalTypes must contain at least one principal type")
+	}
+	if err := validatePrincipalTypes(q.PrincipalTypes); err != nil {
+		return err
+	}
+	if containsPrincipalType(q.PrincipalTypes, "users") && len(q.UserTypes) == 0 {
+		return fmt.Errorf("userTypes must contain at least one rule")
+	}
+	for index, rule := range q.UserTypes {
+		if err := rule.validate(index); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (q ProjectionChangesQuery) validate() error {
 	if q.Limit <= 0 {
-		return fmt.Errorf("spec.source.query.changes.limit must be greater than zero")
+		return fmt.Errorf("limit must be greater than zero")
 	}
 	if q.Since != "" && q.Lookback != "" {
-		return fmt.Errorf("spec.source.query.changes cannot set both since and lookback")
+		return fmt.Errorf("lookback cannot be set together with since")
 	}
 	if q.Since != "" {
 		if _, err := time.Parse(time.RFC3339, q.Since); err != nil {
-			return fmt.Errorf("spec.source.query.changes.since must be RFC3339: %w", err)
+			return fmt.Errorf("since must be RFC3339: %w", err)
 		}
 	}
 	if q.Lookback != "" {
 		if _, err := time.ParseDuration(q.Lookback); err != nil {
-			return fmt.Errorf("spec.source.query.changes.lookback: %w", err)
+			return fmt.Errorf("lookback: %w", err)
 		}
 	}
 	return nil

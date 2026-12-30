@@ -116,7 +116,7 @@ Examples:
 }
 
 func runCatalogInsightSearch(cmd *cobra.Command, args []string) error {
-	result, err := remoteSearchInsights(catalogInsightSearchQuery(args), insightSearchAgent, insightSearchLimit)
+	result, err := remoteSearchInsights(context.Background(), catalogInsightSearchQuery(args), insightSearchAgent, insightSearchLimit)
 	if err != nil {
 		return err
 	}
@@ -166,9 +166,9 @@ const insightSearchUnlimited = 0
 
 // searchInsightPage reads one page. `sort=id` gives the scan a stable total order, which
 // offset paging is meaningless without.
-func searchInsightPage(client *sdk.Client, searchQuery, agent string, size, offset int) ([]clientapi.SelectedResource, error) {
+func searchInsightPage(ctx context.Context, client *sdk.Client, searchQuery, agent string, size, offset int) ([]clientapi.SelectedResource, error) {
 	paged := fmt.Sprintf("%s sort=id offset=%d", searchQuery, offset)
-	resp, err := client.SearchCatalog(context.Background(), clientapi.SearchResourcesRequest{
+	resp, err := client.SearchCatalog(ctx, clientapi.SearchResourcesRequest{
 		Limit:      size,
 		Timestamps: true,
 		ConfigAnalysis: []clientapi.ResourceSelector{{
@@ -191,7 +191,7 @@ func searchInsightPage(client *sdk.Client, searchQuery, agent string, size, offs
 // fixed upstream.
 // Returns up to limit+1 rows: the extra row is what separates "exactly limit matches"
 // from "limit matches and more remain", and the caller truncates it away.
-func searchInsightIDs(client *sdk.Client, searchQuery, agent string, limit int) ([]clientapi.SelectedResource, bool, error) {
+func searchInsightIDs(ctx context.Context, client *sdk.Client, searchQuery, agent string, limit int) ([]clientapi.SelectedResource, bool, error) {
 	want := insightSearchUnlimited
 	if limit > insightSearchUnlimited {
 		want = limit + 1
@@ -205,7 +205,7 @@ func searchInsightIDs(client *sdk.Client, searchQuery, agent string, limit int) 
 	var selected []clientapi.SelectedResource
 	seen := make(map[string]struct{})
 	for offset := 0; ; offset += size {
-		page, err := searchInsightPage(client, searchQuery, agent, size, offset)
+		page, err := searchInsightPage(ctx, client, searchQuery, agent, size, offset)
 		if err != nil {
 			return nil, false, err
 		}
@@ -249,7 +249,7 @@ func searchSetsPagingKey(searchQuery string) (string, bool) {
 	return "", false
 }
 
-func remoteSearchInsights(searchQuery, agent string, limit int) (*catalogInsightSearchResult, error) {
+func remoteSearchInsights(ctx context.Context, searchQuery, agent string, limit int) (*catalogInsightSearchResult, error) {
 	// A caller who hand-rolled paging must not get a second, conflicting one layered
 	// underneath, so this is rejected rather than quietly overridden.
 	if key, set := searchSetsPagingKey(searchQuery); set {
@@ -261,7 +261,7 @@ func remoteSearchInsights(searchQuery, agent string, limit int) (*catalogInsight
 		return nil, err
 	}
 
-	selected, limited, err := searchInsightIDs(client, searchQuery, agent, limit)
+	selected, limited, err := searchInsightIDs(ctx, client, searchQuery, agent, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -275,7 +275,7 @@ func remoteSearchInsights(searchQuery, agent string, limit int) (*catalogInsight
 	for i, item := range selected {
 		ids[i] = item.ID
 	}
-	details, err := client.GetCatalogInsights(context.Background(), ids)
+	details, err := client.GetCatalogInsights(ctx, ids)
 	if err != nil {
 		return nil, err
 	}

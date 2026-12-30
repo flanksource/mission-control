@@ -58,7 +58,7 @@ func runProjectionQuery(projection Projection) (projectionSourceResult, error) {
 	if err != nil && projection.Spec.Source.Query.HTTP == nil {
 		return projectionSourceResult{}, err
 	}
-	now := time.Now().UTC()
+	ctx, now := context.Background(), time.Now().UTC()
 	result := projectionSourceResult{Context: map[string]any{
 		"name":        contextName,
 		"observed_at": now.Format(time.RFC3339),
@@ -67,13 +67,13 @@ func runProjectionQuery(projection Projection) (projectionSourceResult, error) {
 
 	switch query := projection.Spec.Source.Query; {
 	case query.Configs != nil:
-		result.Items, err = queryConfigProjection(*query.Configs)
+		result.Items, err = queryConfigProjection(ctx, *query.Configs)
 	case query.IdentityAccess != nil:
-		result.Items, result.Warnings, err = queryIdentityAccessProjection(*query.IdentityAccess, result.Context)
+		result.Items, result.Warnings, err = queryIdentityAccessProjection(ctx, *query.IdentityAccess, result.Context)
 	case query.Changes != nil:
-		result.Items, err = queryChangeProjection(*query.Changes, now)
+		result.Items, err = queryChangeProjection(ctx, *query.Changes, now)
 	case query.Insights != nil:
-		result.Items, err = queryInsightProjection(*query.Insights)
+		result.Items, err = queryInsightProjection(ctx, *query.Insights)
 	case query.HTTP != nil:
 		result.Items, result.Warnings, err = queryHTTPProjection(projection, *query.HTTP)
 	default:
@@ -85,13 +85,13 @@ func runProjectionQuery(projection Projection) (projectionSourceResult, error) {
 	return result, nil
 }
 
-func queryConfigProjection(config ProjectionConfigsQuery) ([]map[string]any, error) {
+func queryConfigProjection(ctx context.Context, config ProjectionConfigsQuery) ([]map[string]any, error) {
 	client, err := fullRemoteClient()
 	if err != nil {
 		return nil, err
 	}
 
-	response, err := client.SearchCatalog(context.Background(), query.SearchResourcesRequest{
+	response, err := client.SearchCatalog(ctx, query.SearchResourcesRequest{
 		Limit:      config.Limit,
 		Timestamps: true,
 		Configs:    []types.ResourceSelector{configProjectionSelector(config)},
@@ -100,14 +100,14 @@ func queryConfigProjection(config ProjectionConfigsQuery) ([]map[string]any, err
 		return nil, err
 	}
 	if len(response.Configs) >= config.Limit {
-		return nil, fmt.Errorf("configs query reached limit %d; increase spec.source.query.configs.limit", config.Limit)
+		return nil, fmt.Errorf("configs query reached its limit of %d, so more may match; raise the limit", config.Limit)
 	}
 	ids := make([]string, 0, len(response.Configs))
 	for _, selected := range response.Configs {
 		ids = append(ids, selected.ID)
 	}
 
-	items, err := client.GetCatalogItems(context.Background(), ids)
+	items, err := client.GetCatalogItems(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -176,7 +176,7 @@ func projectionPropertiesByName(properties *types.Properties) map[string]any {
 	return byName
 }
 
-func queryInsightProjection(config ProjectionInsightsQuery) ([]map[string]any, error) {
+func queryInsightProjection(ctx context.Context, config ProjectionInsightsQuery) ([]map[string]any, error) {
 	agent := config.Agent
 	if agent == "" {
 		agent = "all"
@@ -184,12 +184,12 @@ func queryInsightProjection(config ProjectionInsightsQuery) ([]map[string]any, e
 	// limit bounds the whole result, not one request: remoteSearchInsights pages past the
 	// server's per-request cap. A projection wants every matching insight, so an omitted
 	// limit means unbounded rather than a silently truncated finding set.
-	result, err := remoteSearchInsights(config.Search, agent, config.Limit)
+	result, err := remoteSearchInsights(ctx, config.Search, agent, config.Limit)
 	if err != nil {
 		return nil, err
 	}
 	if result.Limited {
-		return nil, fmt.Errorf("insights query returned the requested %d rows and more remain; raise or remove spec.source.query.insights.limit", config.Limit)
+		return nil, fmt.Errorf("insights query returned the requested %d rows and more remain; raise or remove the limit", config.Limit)
 	}
 	if len(result.Details) != len(result.Items) {
 		return nil, fmt.Errorf("catalog changed while projecting: selected %d insights but hydrated %d", len(result.Items), len(result.Details))
@@ -216,8 +216,8 @@ func queryInsightProjection(config ProjectionInsightsQuery) ([]map[string]any, e
 	return items, nil
 }
 
-func queryIdentityAccessProjection(config ProjectionIdentityAccessQuery, projectionContext map[string]any) ([]map[string]any, []ProjectionWarning, error) {
-	export, err := buildAccessExport(accessExportOptions{
+func queryIdentityAccessProjection(ctx context.Context, config ProjectionIdentityAccessQuery, projectionContext map[string]any) ([]map[string]any, []ProjectionWarning, error) {
+	export, err := buildAccessExport(ctx, accessExportOptions{
 		Limit: config.Limit, RequireComplete: true,
 		PrincipalTypes: config.PrincipalTypes, UserTypes: config.UserTypes,
 	})
@@ -247,7 +247,7 @@ func queryIdentityAccessProjection(config ProjectionIdentityAccessQuery, project
 	return items, export.Warnings, nil
 }
 
-func queryChangeProjection(config ProjectionChangesQuery, now time.Time) ([]map[string]any, error) {
+func queryChangeProjection(ctx context.Context, config ProjectionChangesQuery, now time.Time) ([]map[string]any, error) {
 	client, err := fullRemoteClient()
 	if err != nil {
 		return nil, err
@@ -261,7 +261,7 @@ func queryChangeProjection(config ProjectionChangesQuery, now time.Time) ([]map[
 		parsed := now.Add(-duration)
 		since = &parsed
 	}
-	changes, total, err := client.ListCatalogChanges(context.Background(), sdk.CatalogChangeOptions{
+	changes, total, err := client.ListCatalogChanges(ctx, sdk.CatalogChangeOptions{
 		ChangeTypes: config.ChangeTypes,
 		Sources:     config.Sources,
 		Since:       since,

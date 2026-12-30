@@ -30,6 +30,7 @@ require (
 	github.com/flanksource/artifacts v1.0.24
 	github.com/flanksource/clicky v1.21.139
 	github.com/flanksource/commons v1.67.3
+	github.com/flanksource/commons-db/plugin v0.1.181
 	github.com/flanksource/commons-test v0.1.13
 	github.com/flanksource/deps v1.0.53
 	github.com/flanksource/duty v1.0.1432

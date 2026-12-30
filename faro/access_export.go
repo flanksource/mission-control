@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -345,7 +346,7 @@ Examples:
   faro access users export --format json=identities.json`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		export, err := buildAccessExport(accessExportOptions{Limit: exportLimit, PrincipalTypes: exportPrincipalTypes})
+		export, err := buildAccessExport(context.Background(), accessExportOptions{Limit: exportLimit, PrincipalTypes: exportPrincipalTypes})
 		if err != nil {
 			return err
 		}
@@ -357,8 +358,8 @@ Examples:
 // buildAccessExport projects the live config_access_summary view into register
 // entries. Both the export command and identityAccess projections consume it so
 // their identity classification and grant attribution cannot drift.
-func buildAccessExport(options accessExportOptions) (AccessExportResult, error) {
-	client, ctx, err := accessClient()
+func buildAccessExport(ctx context.Context, options accessExportOptions) (AccessExportResult, error) {
+	client, err := fullRemoteClient()
 	if err != nil {
 		return AccessExportResult{}, err
 	}
@@ -447,7 +448,7 @@ func buildAccessExport(options accessExportOptions) (AccessExportResult, error) 
 
 func loadAccessExport(path string) (AccessExportResult, error) {
 	if path == "" {
-		return buildAccessExport(accessExportOptions{Limit: exportLimit, PrincipalTypes: []string{"users"}})
+		return buildAccessExport(context.Background(), accessExportOptions{Limit: exportLimit, PrincipalTypes: []string{"users"}})
 	}
 	body, err := os.ReadFile(path)
 	if err != nil {
