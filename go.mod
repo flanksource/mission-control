@@ -32,7 +32,7 @@ require (
 	github.com/flanksource/commons v1.67.3
 	github.com/flanksource/commons-test v0.1.13
 	github.com/flanksource/deps v1.0.53
-	github.com/flanksource/duty v1.0.1432
+	github.com/flanksource/duty v1.0.1433
 	github.com/flanksource/gomplate/v3 v3.24.91
 	github.com/flanksource/incident-commander/plugin/api v0.0.0
 	github.com/flanksource/kopper v1.0.32
