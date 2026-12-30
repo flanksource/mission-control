@@ -289,7 +289,11 @@ const (
 // CheckLogin asks the context's server who its login is, refreshing one that is
 // about to expire. problem is why it does not work.
 func CheckLogin(ctx gocontext.Context, mcCtx *mccontext.MCContext) (state LoginState, user, problem string) {
-	switch auth := probeAuth(ctx, mcCtx, "", true); auth.Status {
+	auth := probeAuth(ctx, mcCtx, "", true)
+	if mcCtx.NeedsReauth != "" {
+		return LoginRequired, "", "Your login has expired or was revoked"
+	}
+	switch auth.Status {
 	case "ok":
 		for _, field := range []string{"email", "name"} {
 			if value, ok := auth.User[field].(string); ok && value != "" {

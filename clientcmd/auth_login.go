@@ -26,6 +26,7 @@ var (
 	loginServer          string
 	loginToken           string
 	loginCredentialStore string
+	loginName            string
 )
 
 func init() {
@@ -33,7 +34,11 @@ func init() {
 	AuthLoginCmd.Flags().StringVar(&loginToken, "token", "", "Store this access token instead of starting the OIDC browser flow")
 	AuthLoginCmd.Flags().StringVar(&loginCredentialStore, "credential-store", "",
 		"Where to keep credentials: keychain (OS keychain) or file. Detected once at login and recorded in the config")
+	AuthLoginCmd.Flags().StringVar(&loginName, "name", "",
+		"Saved context to give the login to, without making it the current one. By default the context is named after the server's host and becomes current")
 	_ = AuthLoginCmd.MarkFlagRequired("server")
+	AuthLoginCmd.MarkFlagsMutuallyExclusive("name", "token")
+	AuthLoginCmd.MarkFlagsMutuallyExclusive("name", "credential-store")
 }
 
 func runAuthLogin(cmd *cobra.Command, _ []string) error {
@@ -55,6 +60,13 @@ func runAuthLogin(cmd *cobra.Command, _ []string) error {
 	tokens, endpoints, err := performOIDCLoginForAPIBase(cmd, apiServer, cmd.OutOrStdout())
 	if err != nil {
 		return err
+	}
+	if loginName != "" {
+		if err := SaveContextLogin(loginName, apiServer, tokens, endpoints); err != nil {
+			return err
+		}
+		fmt.Fprintf(cmd.OutOrStdout(), "\nLogin successful!\n\nContext %q has a new login for %s\n", loginName, apiServer)
+		return nil
 	}
 	contextName, store, err := saveLoginContext(apiServer, tokens, endpoints)
 	if err != nil {
@@ -117,9 +129,9 @@ func saveAuthContext(serverURL string, apply func(*mccontext.MCContext)) (string
 	return name, cfg.CredentialStore, mccontext.SaveConfig(cfg)
 }
 
-// SaveContextLogin gives the saved context called name a new login. Unlike a
-// login from the command line it does not make the context current.
-func SaveContextLogin(name string, tokens *oidcclient.Tokens, endpoints *oidcclient.Discovery) error {
+// SaveContextLogin gives the saved context called name a new login to server,
+// and does not make the context current.
+func SaveContextLogin(name, server string, tokens *oidcclient.Tokens, endpoints *oidcclient.Discovery) error {
 	cfg, err := mccontext.LoadConfig()
 	if err != nil {
 		return err
@@ -127,6 +139,9 @@ func SaveContextLogin(name string, tokens *oidcclient.Tokens, endpoints *oidccli
 	existing := cfg.GetContext(name)
 	if existing == nil {
 		return fmt.Errorf("context %q is no longer saved", name)
+	}
+	if existing.Server != server {
+		return fmt.Errorf("context %q is for %s, and the login is to %s", name, existing.Server, server)
 	}
 	updated := *existing
 	updated.SetOIDCTokens(tokens)

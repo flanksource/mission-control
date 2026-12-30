@@ -14,6 +14,7 @@ import (
 	"github.com/flanksource/commons-db/plugin"
 	"github.com/flanksource/commons-db/plugin/datasource"
 	"github.com/flanksource/commons-db/plugin/datasource/datasourcetest"
+	"github.com/flanksource/incident-commander/auth/oidcclient"
 	"github.com/flanksource/incident-commander/clientcmd/mccontext"
 	ginkgo "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -135,11 +136,15 @@ var _ = ginkgo.Describe("faro as plugins", func() {
 				own       func() ([]map[string]any, error)
 				arguments map[string]any
 			}{
-				"configs":  {func() ([]map[string]any, error) { return queryConfigProjection(ProjectionConfigsQuery{Limit: 10}) }, map[string]any{"limit": 10}},
-				"insights": {func() ([]map[string]any, error) { return queryInsightProjection(ProjectionInsightsQuery{Search: "status=open"}) }, map[string]any{"search": "status=open"}},
-				"changes":  {func() ([]map[string]any, error) { return queryChangeProjection(ProjectionChangesQuery{Limit: 10}, time.Now()) }, map[string]any{"limit": 10}},
+				"configs": {func() ([]map[string]any, error) { return queryConfigProjection(ctx, ProjectionConfigsQuery{Limit: 10}) }, map[string]any{"limit": 10}},
+				"insights": {func() ([]map[string]any, error) {
+					return queryInsightProjection(ctx, ProjectionInsightsQuery{Search: "status=open"})
+				}, map[string]any{"search": "status=open"}},
+				"changes": {func() ([]map[string]any, error) {
+					return queryChangeProjection(ctx, ProjectionChangesQuery{Limit: 10}, time.Now())
+				}, map[string]any{"limit": 10}},
 				"identity_access": {func() ([]map[string]any, error) {
-					rows, _, err := queryIdentityAccessProjection(ProjectionIdentityAccessQuery{Limit: 10, PrincipalTypes: []string{"users"}, UserTypes: rules}, map[string]any{"name": "beta"})
+					rows, _, err := queryIdentityAccessProjection(ctx, ProjectionIdentityAccessQuery{Limit: 10, PrincipalTypes: []string{"users"}, UserTypes: rules}, map[string]any{"name": "beta"})
 					return rows, err
 				}, map[string]any{"limit": 10, "principalTypes": []string{"users"}, "userTypes": rules}},
 			} {
@@ -183,6 +188,39 @@ var _ = ginkgo.Describe("faro as plugins", func() {
 			Expect(page.Rows[0]).To(HaveKeyWithValue("identity_type", "person"))
 			Expect(page.Rows[0]["config_access"]).To(ConsistOf(HaveKeyWithValue("context", "beta")))
 			Expect(page.Warnings).To(HaveExactElements(And(HaveField("Source", "external-user-"+testUser2ID), HaveField("Message", ContainSubstring("no namespace")), HaveField("Count", 1))))
+		})
+
+		ginkgo.It("asks for a login on the first read whose renewal the server refuses", func(ctx ginkgo.SpecContext) {
+			save(mccontext.MCContext{Name: "beta", Server: loginServer().URL, OIDC: &oidcclient.Tokens{AccessToken: "old", RefreshToken: "old-refresh", ExpiresAt: time.Now().Add(-time.Hour)}})
+			_, err := read(ctx, datasource.ReadRequest{Table: "changes", Connection: through("beta"), Arguments: map[string]any{"limit": 1}})
+			Expect(plugin.ReasonOf(err)).To(Equal(plugin.ReasonAuthRequired))
+		})
+
+		ginkgo.It("stops a cancelled read, and one waiting for it, without holding up the next", func(ctx ginkgo.SpecContext) {
+			asked := make(chan struct{}, 1)
+			stalled := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+				asked <- struct{}{}
+				<-r.Context().Done()
+			}))
+			ginkgo.DeferCleanup(stalled.Close)
+			save(catalog("beta", map[string]string{"catalog_changes": changes("beta")}), mccontext.MCContext{Name: "stalled", Server: stalled.URL, Token: "secret-token"})
+			selected := mccontext.ContextFlag
+			ginkgo.DeferCleanup(func() { mccontext.ContextFlag = selected })
+			source := &missionControlSource{reading: make(chan struct{}, 1)}
+			readOf := func(ctx context.Context, name string) error {
+				_, err := source.Read(ctx, datasource.ReadRequest{Table: "changes", Limit: 10, Connection: through(name), Arguments: map[string]any{"limit": 10}})
+				return err
+			}
+			first, stop := context.WithCancel(ctx)
+			stopped := make(chan error, 1)
+			go func() { stopped <- readOf(first, "stalled") }()
+			Eventually(asked).Should(Receive())
+			waiting, giveUp := context.WithTimeout(ctx, 50*time.Millisecond)
+			defer giveUp()
+			Expect(readOf(waiting, "beta")).To(MatchError(context.DeadlineExceeded))
+			stop()
+			Eventually(stopped, 5*time.Second).Should(Receive(MatchError(context.Canceled)))
+			Expect(readOf(ctx, "beta")).To(Succeed())
 		})
 
 		ginkgo.DescribeTable("refuses", func(ctx ginkgo.SpecContext, request datasource.ReadRequest, message string) {

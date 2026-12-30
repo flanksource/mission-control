@@ -29,7 +29,7 @@ func servePlugin(ctx context.Context, program string) (bool, error) {
 	var serve func() error
 	switch strings.TrimSuffix(filepath.Base(program), ".exe") {
 	case dataSourceRole:
-		serve = func() error { return datasource.Serve(ctx, &missionControlSource{}) }
+		serve = func() error { return datasource.Serve(ctx, &missionControlSource{reading: make(chan struct{}, 1)}) }
 	case connectionRole:
 		serve = func() error { return plugin.Serve(ctx, connectionHandler) }
 	default:

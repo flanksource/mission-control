@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"reflect"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/flanksource/commons-db/plugin"
@@ -21,9 +20,9 @@ import (
 // missionControlSource answers the rows of faro's queries, each read through a
 // saved context.
 type missionControlSource struct {
-	// reading is held for a whole read: mccontext selects one context for the
-	// process.
-	reading   sync.Mutex
+	// reading holds the one read under way: mccontext selects one context for
+	// the process.
+	reading   chan struct{}
 	snapshots datasource.Snapshots
 }
 
@@ -41,15 +40,23 @@ func (*missionControlSource) Info() datasource.Info {
 	}
 }
 
-func (s *missionControlSource) Read(_ context.Context, request datasource.ReadRequest) (datasource.ReadResponse, error) {
+func (s *missionControlSource) Read(ctx context.Context, request datasource.ReadRequest) (datasource.ReadResponse, error) {
 	return s.snapshots.Read(request, func() (datasource.ReadResponse, error) {
-		s.reading.Lock()
-		defer s.reading.Unlock()
+		select {
+		case s.reading <- struct{}{}:
+			defer func() { <-s.reading }()
+		case <-ctx.Done():
+			return datasource.ReadResponse{}, ctx.Err()
+		}
 		if err := selectContext(request.Connection.Name); err != nil {
 			return datasource.ReadResponse{}, err
 		}
-		rows, warnings, err := readTable(request)
+		rows, warnings, err := readTable(ctx, request)
 		if err != nil {
+			// The read itself may be what found out that the login is refused.
+			if refused := selectContext(request.Connection.Name); plugin.ReasonOf(refused) == plugin.ReasonAuthRequired {
+				return datasource.ReadResponse{}, refused
+			}
 			return datasource.ReadResponse{}, err
 		}
 		answer := datasource.ReadResponse{Rows: rows}
@@ -66,38 +73,38 @@ func selectContext(name string) error {
 		return err
 	}
 	if !server.HasAuth() {
-		return &plugin.Error{Reason: plugin.ReasonAuthRequired, Message: fmt.Sprintf("context %q has no working login", name), Command: loginCommand(server)}
+		return &plugin.Error{Reason: plugin.ReasonAuthRequired, Message: fmt.Sprintf("context %q has no working login", name), Command: "faro " + server.LoginCommand()}
 	}
 	mccontext.ContextFlag = name
 	return nil
 }
 
-func readTable(request datasource.ReadRequest) ([]map[string]any, []ProjectionWarning, error) {
+func readTable(ctx context.Context, request datasource.ReadRequest) ([]map[string]any, []ProjectionWarning, error) {
 	switch request.Table {
 	case "configs":
-		return queried(request, queryConfigProjection)
+		return queried(ctx, request, queryConfigProjection)
 	case "insights":
-		return queried(request, queryInsightProjection)
+		return queried(ctx, request, queryInsightProjection)
 	case "changes":
-		return queried(request, func(query ProjectionChangesQuery) ([]map[string]any, error) {
-			return queryChangeProjection(query, time.Now().UTC())
+		return queried(ctx, request, func(ctx context.Context, query ProjectionChangesQuery) ([]map[string]any, error) {
+			return queryChangeProjection(ctx, query, time.Now().UTC())
 		})
 	case "identity_access":
 		query, err := queryOf[ProjectionIdentityAccessQuery](request)
 		if err != nil {
 			return nil, nil, err
 		}
-		return queryIdentityAccessProjection(query, map[string]any{"name": request.Connection.Name})
+		return queryIdentityAccessProjection(ctx, query, map[string]any{"name": request.Connection.Name})
 	}
 	return nil, nil, fmt.Errorf("table %s is declared and cannot be read", request.Table)
 }
 
-func queried[Q interface{ validate() error }](request datasource.ReadRequest, run func(Q) ([]map[string]any, error)) ([]map[string]any, []ProjectionWarning, error) {
+func queried[Q interface{ validate() error }](ctx context.Context, request datasource.ReadRequest, run func(context.Context, Q) ([]map[string]any, error)) ([]map[string]any, []ProjectionWarning, error) {
 	query, err := queryOf[Q](request)
 	if err != nil {
 		return nil, nil, err
 	}
-	rows, err := run(query)
+	rows, err := run(ctx, query)
 	return rows, nil, err
 }
 

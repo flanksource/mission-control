@@ -28,6 +28,7 @@ var _ = ginkgo.Describe("auth login", func() {
 		oidcLogin = oldOIDCLogin
 		loginServer = ""
 		loginToken = ""
+		loginName = ""
 	})
 
 	ginkgo.It("stores token contexts with the resolved frontend /api base", func() {
@@ -73,6 +74,31 @@ var _ = ginkgo.Describe("auth login", func() {
 
 		Expect(gotLoginServer).To(Equal(server.URL))
 		expectOIDCContext(server.URL+"/api", "oauth-token")
+	})
+
+	ginkgo.It("gives a login to the context named, and leaves the current one", func() {
+		server := authHealthServer(true)
+		defer server.Close()
+		Expect(mccontext.SaveConfig(&mccontext.MCConfig{CurrentContext: "production", Contexts: []mccontext.MCContext{
+			{Name: "production", Server: "https://production.example.com", Token: "production-token"},
+			{Name: "my-beta", Server: server.URL + "/api", NeedsReauth: "refresh token rejected"},
+		}})).To(Succeed())
+		oidcLogin = func(*cobra.Command, string, io.Writer) (*oidcclient.Tokens, *oidcclient.Discovery, error) {
+			return &oidcclient.Tokens{AccessToken: "oauth-token", ExpiresAt: time.Now().Add(time.Hour)}, nil, nil
+		}
+		loginServer, loginName = server.URL, "my-beta"
+		cmd := &cobra.Command{}
+		cmd.SetOut(io.Discard)
+		Expect(runAuthLogin(cmd, nil)).To(Succeed())
+
+		cfg, err := mccontext.LoadConfig()
+		Expect(err).ToNot(HaveOccurred())
+		Expect(cfg.CurrentContext).To(Equal("production"))
+		Expect(cfg.Contexts).To(HaveLen(2))
+		Expect(cfg.GetContext("my-beta").AccessToken()).To(Equal("oauth-token"))
+
+		loginName = "gone"
+		Expect(runAuthLogin(cmd, nil)).To(MatchError(ContainSubstring(`context "gone" is no longer saved`)))
 	})
 
 	ginkgo.It("ends a login nobody finishes, and stops listening for it", func() {

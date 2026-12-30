@@ -33,6 +33,7 @@ type startedSignIn struct {
 // signIn is a login a person is asked to finish.
 type signIn struct {
 	startedSignIn
+	server string
 	// done is closed once problem is final.
 	done    chan struct{}
 	problem error
@@ -84,9 +85,9 @@ func (s *signIns) status(ctx context.Context, server mccontext.MCContext, _ stri
 	case clientcmd.LoginWorks:
 		return signInStatus{State: "signed_in", User: user}, nil
 	case clientcmd.LoginRequired:
-		return signInStatus{State: "required", Message: problem, Command: loginCommand(server)}, nil
+		return signInStatus{State: "required", Message: problem, Command: "faro " + server.LoginCommand()}, nil
 	default:
-		return signInStatus{State: "unknown", Message: problem, Command: loginCommand(server)}, nil
+		return signInStatus{State: "unknown", Message: problem, Command: "faro " + server.LoginCommand()}, nil
 	}
 }
 
@@ -95,20 +96,20 @@ func (s *signIns) status(ctx context.Context, server mccontext.MCContext, _ stri
 func (s *signIns) start(_ context.Context, server mccontext.MCContext, _ string) (any, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if waiting := s.pending[server.Name]; waiting != nil && !waiting.finished() {
+	if waiting := s.pending[server.Name]; waiting != nil && waiting.server == server.Server && !waiting.finished() {
 		return waiting.startedSignIn, nil
 	}
 	login, err := clientcmd.StartContextLogin(server.Server)
 	if err != nil {
 		return nil, plugin.Refuse(plugin.ReasonUnavailable, "%s", err)
 	}
-	started := &signIn{startedSignIn: startedSignIn{ID: uuid.NewString(), URL: login.URL, ExpiresAt: login.ExpiresAt}, done: make(chan struct{})}
+	started := &signIn{server: server.Server, startedSignIn: startedSignIn{ID: uuid.NewString(), URL: login.URL, ExpiresAt: login.ExpiresAt}, done: make(chan struct{})}
 	s.pending[server.Name] = started
 	go func() {
 		defer close(started.done)
 		tokens, endpoints, err := login.Wait(context.Background())
 		if err == nil {
-			err = clientcmd.SaveContextLogin(server.Name, tokens, endpoints)
+			err = clientcmd.SaveContextLogin(server.Name, server.Server, tokens, endpoints)
 		}
 		started.problem = err
 	}()
@@ -125,11 +126,7 @@ func (s *signIns) poll(_ context.Context, server mccontext.MCContext, id string)
 	case !waiting.finished():
 		return signInStatus{State: "pending"}, nil
 	case waiting.problem != nil:
-		return signInStatus{State: "failed", Message: waiting.problem.Error(), Command: loginCommand(server)}, nil
+		return signInStatus{State: "failed", Message: waiting.problem.Error(), Command: "faro " + server.LoginCommand()}, nil
 	}
 	return signInStatus{State: "signed_in"}, nil
-}
-
-func loginCommand(server mccontext.MCContext) string {
-	return "faro auth login --server " + server.Server
 }

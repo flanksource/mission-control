@@ -216,8 +216,18 @@ func (c *MCContext) HasAuth() bool {
 // ReauthError is the one message a user with a dead credential should see: what
 // is wrong, and the exact command that fixes it.
 func (c *MCContext) ReauthError() error {
-	return fmt.Errorf("context %q needs re-authentication (%s)\n  run: %s auth login --server %s",
-		c.Name, c.NeedsReauth, filepath.Base(os.Args[0]), c.Server)
+	return fmt.Errorf("context %q needs re-authentication (%s)\n  run: %s %s",
+		c.Name, c.NeedsReauth, filepath.Base(os.Args[0]), c.LoginCommand())
+}
+
+// LoginCommand gives this context a new login. A login is saved under the
+// server's host unless it is told a name.
+func (c *MCContext) LoginCommand() string {
+	command := "auth login --server " + c.Server
+	if c.Name != ServerToContextName(c.Server) {
+		command += " --name " + c.Name
+	}
+	return command
 }
 
 func (c *MCContext) AccessToken() string {

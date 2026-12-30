@@ -96,7 +96,7 @@ var _ = ginkgo.Describe("signing in to a saved context", func() {
 
 	ginkgo.It("replaces a login that no longer works, in that context alone", func(ctx ginkgo.SpecContext) {
 		Expect(call(ctx, "signin/status", map[string]any{"ref": ref})).To(And(HaveKeyWithValue("state", "required"),
-			HaveKeyWithValue("message", ContainSubstring("expired")), HaveKeyWithValue("command", "faro auth login --server "+server.URL)))
+			HaveKeyWithValue("message", ContainSubstring("expired")), HaveKeyWithValue("command", "faro auth login --server "+server.URL+" --name my-beta")))
 
 		started, err := call(ctx, "signin/start", map[string]any{"ref": ref})
 		Expect(err).ToNot(HaveOccurred())
@@ -137,6 +137,48 @@ var _ = ginkgo.Describe("signing in to a saved context", func() {
 			return call(ctx, "signin/poll", map[string]any{"ref": ref, "id": started["id"]})
 		}).Should(And(HaveKeyWithValue("state", "failed"), HaveKeyWithValue("message", ContainSubstring("not you"))))
 		Expect(call(ctx, "signin/start", map[string]any{"ref": ref})).ToNot(HaveKeyWithValue("id", started["id"]))
+	})
+
+	ginkgo.It("asks for a login when the server refuses to renew one that has not run out yet", func(ctx ginkgo.SpecContext) {
+		config, err := mccontext.LoadConfig()
+		Expect(err).ToNot(HaveOccurred())
+		beta := *config.GetContext("my-beta")
+		beta.OIDC = &oidcclient.Tokens{AccessToken: freshToken, RefreshToken: "old-token-refresh", ExpiresAt: time.Now().Add(5 * time.Second)}
+		config.SetContext(beta)
+		Expect(mccontext.SaveConfig(config)).To(Succeed())
+		Expect(call(ctx, "signin/status", map[string]any{"ref": ref})).To(HaveKeyWithValue("state", "required"))
+	})
+
+	ginkgo.It("does not give a login to a context that has moved to another server", func(ctx ginkgo.SpecContext) {
+		started, err := call(ctx, "signin/start", map[string]any{"ref": ref})
+		Expect(err).ToNot(HaveOccurred())
+		config, err := mccontext.LoadConfig()
+		Expect(err).ToNot(HaveOccurred())
+		other := loginServer()
+		config.SetContext(mccontext.MCContext{Name: "my-beta", Server: other.URL, Token: "old-token-other"})
+		Expect(mccontext.SaveConfig(config)).To(Succeed())
+
+		page, err := http.Get(started["url"].(string))
+		Expect(err).ToNot(HaveOccurred())
+		Expect(page.Body.Close()).To(Succeed())
+		Eventually(func() (map[string]any, error) {
+			return call(ctx, "signin/poll", map[string]any{"ref": ref, "id": started["id"]})
+		}).Should(And(HaveKeyWithValue("state", "failed"), HaveKeyWithValue("message", ContainSubstring(other.URL))))
+		Expect(saved("my-beta").Token).To(Equal("old-token-other"))
+	})
+
+	ginkgo.It("starts another login when the context has moved to another server", func(ctx ginkgo.SpecContext) {
+		started, err := call(ctx, "signin/start", map[string]any{"ref": ref})
+		Expect(err).ToNot(HaveOccurred())
+		config, err := mccontext.LoadConfig()
+		Expect(err).ToNot(HaveOccurred())
+		other := loginServer()
+		config.SetContext(mccontext.MCContext{Name: "my-beta", Server: other.URL, Token: "old-token-other"})
+		Expect(mccontext.SaveConfig(config)).To(Succeed())
+		again, err := call(ctx, "signin/start", map[string]any{"ref": ref})
+		Expect(err).ToNot(HaveOccurred())
+		Expect(again).ToNot(HaveKeyWithValue("id", started["id"]))
+		Expect(again).To(HaveKeyWithValue("url", HavePrefix(other.URL)))
 	})
 
 	ginkgo.It("does not ask for a login when the server does not answer", func(ctx ginkgo.SpecContext) {
