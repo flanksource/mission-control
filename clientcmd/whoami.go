@@ -276,6 +276,36 @@ func probeAuth(parent gocontext.Context, mcCtx *mccontext.MCContext, dbConn stri
 	return out
 }
 
+// LoginState is what is known of a context's login.
+type LoginState string
+
+const (
+	LoginWorks    LoginState = "works"
+	LoginRequired LoginState = "required"
+	// LoginUnknown is a server that did not say, so a new login might not help.
+	LoginUnknown LoginState = "unknown"
+)
+
+// CheckLogin asks the context's server who its login is, refreshing one that is
+// about to expire. problem is why it does not work.
+func CheckLogin(ctx gocontext.Context, mcCtx *mccontext.MCContext) (state LoginState, user, problem string) {
+	switch auth := probeAuth(ctx, mcCtx, "", true); auth.Status {
+	case "ok":
+		for _, field := range []string{"email", "name"} {
+			if value, ok := auth.User[field].(string); ok && value != "" {
+				return LoginWorks, value, ""
+			}
+		}
+		return LoginWorks, "", ""
+	case "error":
+		return LoginUnknown, "", auth.Error
+	case "skipped":
+		return LoginRequired, "", "You have not signed in yet"
+	default:
+		return LoginRequired, "", "Your login has expired or was revoked"
+	}
+}
+
 // whoamiEndpointTimeout bounds each candidate individually. A shared budget let a hanging first
 // candidate starve the second, which then failed with a derived "context deadline exceeded" —
 // an error describing the timer rather than the endpoint.

@@ -426,6 +426,8 @@ github.com/flanksource/clicky v1.21.139 h1:pNlHqcLMJ8gaBngKehuT8KpLY10Dphk4GihGV
 github.com/flanksource/clicky v1.21.139/go.mod h1:nYP4eBXEr0a3RGQzqLC8QZJHx3bU98Kk72qHjbFPquA=
 github.com/flanksource/commons v1.67.3 h1:i7Fkjcm1gs153VuwisPKdzdWq6Jza+aWDzyUaNZPXxE=
 github.com/flanksource/commons v1.67.3/go.mod h1:4VgDi5b1qw6nTvpF9OQciwudvEpnQCa7HzHt6yasGgs=
+github.com/flanksource/commons-db/plugin v0.1.181 h1:UzAPUE/88Wts0m2x33MI2ih0eNAKcDyeapJOARoLUag=
+github.com/flanksource/commons-db/plugin v0.1.181/go.mod h1:K8PiMQIGTNQQ4UAgZRlwLVc5fLNVzCnPFSNjFCv3uH0=
 github.com/flanksource/commons-test v0.1.13 h1:DLb3q1a7d+BpfxZDy2bdY8ZA5z1+UTYFEO9DYd15bw4=
 github.com/flanksource/commons-test v0.1.13/go.mod h1:T0zLA9F55jlaOhtvjj1Ot7QZQhtn2baAuflT+27ueG8=
 github.com/flanksource/deps v1.0.53 h1:M7VMCb3V3Hnrzsdb+Y1XQSmxapov6e7iAS1EHwo94/4=

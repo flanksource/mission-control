@@ -100,7 +100,7 @@ func queryConfigProjection(config ProjectionConfigsQuery) ([]map[string]any, err
 		return nil, err
 	}
 	if len(response.Configs) >= config.Limit {
-		return nil, fmt.Errorf("configs query reached limit %d; increase spec.source.query.configs.limit", config.Limit)
+		return nil, fmt.Errorf("configs query reached its limit of %d, so more may match; raise the limit", config.Limit)
 	}
 	ids := make([]string, 0, len(response.Configs))
 	for _, selected := range response.Configs {
@@ -189,7 +189,7 @@ func queryInsightProjection(config ProjectionInsightsQuery) ([]map[string]any, e
 		return nil, err
 	}
 	if result.Limited {
-		return nil, fmt.Errorf("insights query returned the requested %d rows and more remain; raise or remove spec.source.query.insights.limit", config.Limit)
+		return nil, fmt.Errorf("insights query returned the requested %d rows and more remain; raise or remove the limit", config.Limit)
 	}
 	if len(result.Details) != len(result.Items) {
 		return nil, fmt.Errorf("catalog changed while projecting: selected %d insights but hydrated %d", len(result.Items), len(result.Details))

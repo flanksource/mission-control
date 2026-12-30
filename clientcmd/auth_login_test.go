@@ -1,6 +1,7 @@
 package clientcmd
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -72,6 +73,27 @@ var _ = ginkgo.Describe("auth login", func() {
 
 		Expect(gotLoginServer).To(Equal(server.URL))
 		expectOIDCContext(server.URL+"/api", "oauth-token")
+	})
+
+	ginkgo.It("ends a login nobody finishes, and stops listening for it", func() {
+		var server *httptest.Server
+		server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path != "/.well-known/openid-configuration" {
+				http.NotFound(w, r)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = io.WriteString(w, `{"authorization_endpoint":"`+server.URL+`/authorize","token_endpoint":"`+server.URL+`/token"}`)
+		}))
+		defer server.Close()
+		login, err := StartContextLogin(server.URL + "/api")
+		Expect(err).ToNot(HaveOccurred())
+		Expect(login.URL).To(HavePrefix(server.URL + "/authorize?"))
+		login.ExpiresAt = time.Now().Add(20 * time.Millisecond)
+		_, _, err = login.Wait(context.Background())
+		Expect(err).To(MatchError("login timed out"))
+		_, err = http.Get(login.redirectURI)
+		Expect(err).To(HaveOccurred())
 	})
 
 	ginkgo.It("escapes the server URL in the callback page", func() {
