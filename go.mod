@@ -35,7 +35,7 @@ require (
 	github.com/flanksource/duty v1.0.1438
 	github.com/flanksource/gomplate/v3 v3.24.91
 	github.com/flanksource/incident-commander/plugin/api v0.0.0
-	github.com/flanksource/kopper v1.0.32
+	github.com/flanksource/kopper v1.0.33
 	github.com/flanksource/mission-control-sdk/go v0.0.2
 	github.com/fluxcd/pkg/gittestserver v0.28.0
 	github.com/fsnotify/fsnotify v1.10.1
