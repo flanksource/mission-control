@@ -438,8 +438,8 @@ github.com/flanksource/gomplate/v4 v4.0.15 h1:Nu1dLz/U7ebq3WJ9qjsqZNma3KZWjWCQFa
 github.com/flanksource/gomplate/v4 v4.0.15/go.mod h1:6/9EOjx4uIQ3dJNMyH9HL8pwGj0XnrThIv4k7PKGAv0=
 github.com/flanksource/is-healthy v1.0.93 h1:hpXkPfMXG+zawNs0HTjc/3ZIjrW7obAPDR/VoTJk59Q=
 github.com/flanksource/is-healthy v1.0.93/go.mod h1:Ee0lzss7zeLlfYOcr4r3eOUJqTD3fjVnxT5cv79UVF8=
-github.com/flanksource/kopper v1.0.32 h1:yMTFSjhgCei9ksVCAION9IUVr9S6Co4E+1aLM3EQ6Zk=
-github.com/flanksource/kopper v1.0.32/go.mod h1:kTnu6spvOyWMJubO5F6ymF8ZSLvKrcJfYZc3Zsc7M9k=
+github.com/flanksource/kopper v1.0.33 h1:6MZ3pZ+f+RFuk9gnYS7a/TyCamehvEIzGK3WAzp3nrY=
+github.com/flanksource/kopper v1.0.33/go.mod h1:bAQWhXZhAhBprfWriddgqGKGU30lQvydpxFc+95wGKw=
 github.com/flanksource/kubectl-neat v1.0.5 h1:xoIj1hp5fm4VgzQbVF3W1FtHhUX92E/gQkCIlcrcIQU=
 github.com/flanksource/kubectl-neat v1.0.5/go.mod h1:Vay1u2IKi0FAb6kTmCDPEof0tw6UD/7k0zmbdFY8Biw=
 github.com/flanksource/mission-control-sdk/go v0.0.2 h1:SovqqxWZLnTN4kl+YYnsusMpzMoIMBGvvGdujSsAN7Y=
