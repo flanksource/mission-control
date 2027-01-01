@@ -29,12 +29,12 @@
     "tailwindcss": "^4.2.2",
     "typescript": "~5.9.3",
     "vite": "^7.3.8",
-    "vitest": "^3.2.6"
+    "vitest": "^4.1.12"
   },
   "pnpm": {
     "overrides": {
       "@babel/core": "^7.29.7",
-      "dompurify": "^3.4.11",
+      "dompurify": "^3.4.17",
       "esbuild": "^0.28.1"
     }
   }
