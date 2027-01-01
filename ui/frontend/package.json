@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsrs --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run"
   },
@@ -27,7 +27,7 @@
     "@vitejs/plugin-react": "^5.0.4",
     "jsdom": "^26.1.0",
     "tailwindcss": "^4.2.2",
-    "typescript": "~5.9.3",
+    "tsrs": "7.1.0",
     "vite": "^7.3.6",
     "vitest": "^3.2.6"
   },

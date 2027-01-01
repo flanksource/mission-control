@@ -3,3 +3,25 @@ packages:
 allowBuilds:
   esbuild: true
   vue-demi: true
+# These packages import react from their type declarations without declaring
+# @types/react, so the global virtual store does not link it and their prop
+# types silently become `any`.
+packageExtensions:
+  "@flanksource/clicky-ui": &react-types
+    peerDependencies:
+      "@types/react": "*"
+    peerDependenciesMeta:
+      "@types/react":
+        optional: true
+  # Also imports @iconify/react at runtime without declaring it.
+  "@flanksource/icons":
+    peerDependencies:
+      "@iconify/react": "*"
+      "@types/react": "*"
+    peerDependenciesMeta:
+      "@types/react":
+        optional: true
+  "@floating-ui/react": *react-types
+  "@floating-ui/react-dom": *react-types
+  "@tanstack/react-query": *react-types
+  "react-router": *react-types
